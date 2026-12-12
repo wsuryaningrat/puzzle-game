@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Puzzle Bareng
 
-## Getting Started
+Online co-op jigsaw puzzle: 1–10 players build the same puzzle together in real time, on phones, tablets, or laptops. No accounts: create a room, share the link, play. Players can upload their own photo.
 
-First, run the development server:
+## Features
+
+- Pieces with classic tab shapes, cut from any image (built-in samples or an uploaded photo)
+- 12 to 500 pieces
+- Drag with mouse or finger, pinch/scroll to zoom, drag empty space to pan
+- Pieces snap to their correct neighbours and move as a group
+- Real-time co-op: everyone sees moves live; a piece someone is holding gets that player's colour outline and is locked for others
+- Room progress is saved (30 days after the last move), so the same link resumes the puzzle
+- Reference picture toggle, zoom buttons, "fit all" button, progress %
+
+## Stack
+
+- Next.js (App Router) on Vercel
+- WebSockets served by Vercel Functions (`src/app/api/ws/route.ts`, using `upgradeWebSocket` from `@vercel/functions`)
+- Redis (`REDIS_URL`) for room state, piece locks, presence, and pub/sub between function instances
+- Vercel Blob (`BLOB_READ_WRITE_TOKEN`) for uploaded photos. Without it, photos are kept in Redis.
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm run dev` starts `server/dev.ts`, a small custom server that runs Next.js and the `/api/ws` socket in one process (plain `next dev` cannot serve WebSocket upgrades). Without `REDIS_URL` it uses an in-memory store, which is fine for local testing. To test with Redis: `REDIS_URL=redis://localhost:6379 npm run dev`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Other devices on your Wi-Fi can join at `http://<your-computer-ip>:3000`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deploy to Vercel
 
-## Learn More
+1. Import this repository in Vercel (framework: Next.js, defaults are fine). Fluid compute must be on (it is by default for new projects).
+2. In the project, open **Storage** and add a **Redis** database from the Marketplace (e.g. Upstash). Connect it to the project so `REDIS_URL` is set.
+3. Optional but recommended: add a **Blob** store and connect it, so `BLOB_READ_WRITE_TOKEN` is set.
+4. Redeploy.
 
-To learn more about Next.js, take a look at the following resources:
+Vercel closes a WebSocket when the function reaches its max duration (`maxDuration` in the ws route). The client reconnects automatically and reloads the room state, so players should only see a short "Menyambung ulang…" notice.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Code map
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Path | What it does |
+| --- | --- |
+| `src/lib/puzzle.ts` | Puzzle model shared by client and server: grid, tab shapes, scatter, snapping |
+| `src/lib/protocol.ts` | WebSocket message types |
+| `src/server/room.ts` | Per-socket room logic: join, grab/lock, move, drop, presence |
+| `src/server/store.ts` | Redis store and in-memory fallback |
+| `src/client/game.ts` | Canvas renderer, input (mouse/touch/pinch), networking, reconnect |
+| `src/app/page.tsx`, `create-room.tsx` | Home: pick/upload image, piece count, name |
+| `src/app/r/[id]/` | Room page |
+| `server/dev.ts` | Local dev server with WebSocket support |
