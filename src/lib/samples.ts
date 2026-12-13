@@ -32,7 +32,7 @@ export const CATEGORIES: Category[] = [
     id: "lukisan",
     label: "Lukisan Klasik",
     items: [
-      C("Vincent van Gogh, The Starry Night (1889), MoMA.jpg", "Malam Berbintang · Van Gogh", 1920, 1440),
+      C("VanGogh-starry night ballance1.jpg", "Malam Berbintang · Van Gogh", 1879, 1500),
       C("Vincent van Gogh - Starry Night - Google Art Project.jpg", "Malam di Sungai Rhône · Van Gogh", 1920, 1483),
       C("Raden Sarief Bustaman Saleh - The Eruption of Mt Merapi, by Day (1865).jpg", "Letusan Merapi · Raden Saleh", 1920, 1139),
       C("Raden Saleh - Merapi, Eruption by Night (1865).jpg", "Merapi Malam · Raden Saleh", 1229, 788),
