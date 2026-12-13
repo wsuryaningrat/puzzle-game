@@ -3,20 +3,42 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { PIECE_OPTIONS } from "@/lib/puzzle";
+import { DIFFICULTY, SAMPLES, normalizeCode, type Sample } from "@/lib/samples";
 import { getName, setName } from "@/client/identity";
 import { uploadPhoto } from "@/client/upload";
 
-type Img = { url: string; w: number; h: number; label: string };
-
-const SAMPLES: Img[] = [
-  { url: "/samples/sunset.svg", w: 1600, h: 1067, label: "Senja" },
-  { url: "/samples/ocean.svg", w: 1600, h: 1067, label: "Laut" },
-  { url: "/samples/tiles.svg", w: 1600, h: 1067, label: "Ubin" },
-];
+export function JoinByCode() {
+  const router = useRouter();
+  const [code, setCode] = useState("");
+  const clean = normalizeCode(code);
+  const go = () => clean.length >= 4 && router.push(`/r/${clean}`);
+  return (
+    <section className="card join">
+      <h2>Punya kode room dari teman?</h2>
+      <div className="joinrow">
+        <input
+          className="field code"
+          placeholder="KODE"
+          value={code}
+          maxLength={12}
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          onKeyDown={(e) => e.key === "Enter" && go()}
+          aria-label="Kode room"
+        />
+        <button className="btn" onClick={go} disabled={clean.length < 4}>
+          Gabung
+        </button>
+      </div>
+    </section>
+  );
+}
 
 export function CreateRoom() {
   const router = useRouter();
-  const [images, setImages] = useState<Img[]>(SAMPLES);
+  const [images, setImages] = useState<Sample[]>(SAMPLES);
   const [sel, setSel] = useState(0);
   const [pieces, setPieces] = useState(48);
   const saved = useSyncExternalStore(noopSubscribe, getName, () => "");
@@ -25,7 +47,6 @@ export function CreateRoom() {
   const [busy, setBusy] = useState<"" | "upload" | "create">("");
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-
 
   async function onFile(f: File | undefined) {
     if (!f) return;
@@ -66,6 +87,7 @@ export function CreateRoom() {
 
   return (
     <>
+      <h2 className="section-title">Buat room baru</h2>
       <section className="card">
         <h2>1. Pilih gambar</h2>
         <div className="images">
@@ -79,27 +101,30 @@ export function CreateRoom() {
               className={`imgopt ${i === sel ? "sel" : ""}`}
               onClick={() => setSel(i)}
               aria-label={img.label}
+              aria-pressed={i === sel}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt={img.label} />
+              <img src={img.url} alt="" loading="lazy" />
+              <span className="caption">{img.label}</span>
+              {i === sel && <span className="check">✓</span>}
             </button>
           ))}
         </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => onFile(e.target.files?.[0])}
-        />
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
       </section>
 
       <section className="card">
         <h2>2. Jumlah potongan</h2>
         <div className="chips">
           {PIECE_OPTIONS.map((n) => (
-            <button key={n} className={`chip ${n === pieces ? "sel" : ""}`} onClick={() => setPieces(n)}>
-              {n}
+            <button
+              key={n}
+              className={`chip ${n === pieces ? "sel" : ""}`}
+              onClick={() => setPieces(n)}
+              aria-pressed={n === pieces}
+            >
+              <b>{n}</b>
+              <small>{DIFFICULTY[n]}</small>
             </button>
           ))}
         </div>

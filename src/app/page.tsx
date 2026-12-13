@@ -1,4 +1,4 @@
-import { CreateRoom } from "./create-room";
+import { CreateRoom, JoinByCode } from "./create-room";
 
 export default function Home() {
   return (
@@ -7,9 +7,9 @@ export default function Home() {
         Puzzle <span>Bareng</span>
       </h1>
       <p className="lead">
-        Susun jigsaw puzzle bersama 1–10 teman secara langsung, di HP, tablet, atau laptop. Tanpa daftar akun:
-        buat room, bagikan link, langsung main.
+        Susun jigsaw puzzle bersama 1–10 teman secara langsung, di HP, tablet, atau laptop. Tanpa daftar akun.
       </p>
+      <JoinByCode />
       <CreateRoom />
     </main>
   );

@@ -31,6 +31,9 @@ type Drag = {
 };
 
 const MOVE_INTERVAL_MS = 45;
+const FLASH_MS = 650;
+
+type Flash = { g: number; t0: number; color: string };
 
 export class Game {
   private ctx: CanvasRenderingContext2D;
@@ -63,6 +66,12 @@ export class Game {
   private complete = false;
   private fitted = false;
   private ro: ResizeObserver;
+  private flashes: Flash[] = [];
+  private wasComplete = false;
+  /** Called when pieces join. mine = this player did it. */
+  onSnap: ((mine: boolean) => void) | null = null;
+  /** Called once when the puzzle turns complete while this player is in the room. */
+  onComplete: (() => void) | null = null;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -80,7 +89,7 @@ export class Game {
     this.connect();
     const loop = () => {
       if (this.destroyed) return;
-      if (this.dirty) this.draw();
+      if (this.dirty || this.flashes.length) this.draw();
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
@@ -156,6 +165,7 @@ export class Game {
         this.pieces = m.pieces.map(([x, y, g]) => ({ x, y, g }));
         if (this.z.length !== this.pieces.length) this.z = this.pieces.map((_, i) => i);
         this.complete = isComplete(this.pieces);
+        this.wasComplete = this.complete;
         if (this.pingTimer) clearInterval(this.pingTimer);
         this.pingTimer = setInterval(() => this.send({ t: "ping" }), 20_000);
         if (sameImage) {
@@ -195,16 +205,23 @@ export class Game {
       case "drop": {
         this.locks.delete(m.g);
         let hitsMine = false;
+        let merged = -1;
         for (const [i, x, y, g] of m.p) {
           const p = this.pieces[i];
           if (!p) continue;
+          if (p.g !== g) merged = g;
           if (this.drag && p.g === this.drag.g && g !== this.drag.g) hitsMine = true;
           p.x = x;
           p.y = y;
           p.g = g;
         }
         if (hitsMine && this.drag) this.cancelDrag(false, true);
-        this.complete = isComplete(this.pieces);
+        if (merged >= 0) {
+          this.raise(merged);
+          this.flash(merged, this.colorOf(m.pid));
+          this.onSnap?.(false);
+        }
+        this.checkComplete();
         this.emitUi();
         this.dirty = true;
         return;
@@ -389,6 +406,39 @@ export class Game {
         ctx.restore();
       }
     }
+
+    // Glow on pieces that just joined.
+    const now = performance.now();
+    this.flashes = this.flashes.filter((f) => now - f.t0 < FLASH_MS);
+    for (const f of this.flashes) {
+      const t = (now - f.t0) / FLASH_MS;
+      ctx.save();
+      ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = (4 + 10 * t) / Math.max(cam.s, 0.3);
+      ctx.shadowColor = f.color;
+      ctx.shadowBlur = 18 * dpr;
+      for (let i = 0; i < this.pieces.length; i++) {
+        const p = this.pieces[i];
+        if (p.g !== f.g) continue;
+        ctx.setTransform(dpr * cam.s, 0, 0, dpr * cam.s, (p.x - cam.x) * cam.s * dpr, (p.y - cam.y) * cam.s * dpr);
+        ctx.stroke(this.paths[i]);
+      }
+      ctx.restore();
+    }
+  }
+
+  private flash(g: number, color: string) {
+    this.flashes.push({ g, t0: performance.now(), color });
+  }
+
+  private checkComplete() {
+    this.complete = isComplete(this.pieces);
+    if (this.complete && !this.wasComplete) {
+      this.wasComplete = true;
+      this.flash(this.pieces[0].g, "#ffffff");
+      this.onComplete?.();
+    }
   }
 
   /** Move a group's pieces to the top of the draw order. */
@@ -539,9 +589,14 @@ export class Game {
         p.push([i, pc.x, pc.y, pc.g]);
       }
     });
-    if (res.merged) this.raise(res.g);
+    if (res.merged) {
+      this.raise(res.g);
+      this.flash(res.g, this.me?.color ?? "#ffffff");
+      navigator.vibrate?.(18);
+      this.onSnap?.(true);
+    }
     this.send({ t: "drop", g: d.g, p });
-    this.complete = isComplete(this.pieces);
+    this.checkComplete();
     this.emitUi();
     this.dirty = true;
   }

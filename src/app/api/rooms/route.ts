@@ -2,7 +2,9 @@ import { customAlphabet } from "nanoid";
 import { createPuzzle, PIECE_OPTIONS } from "@/lib/puzzle";
 import { getStore } from "@/server/store";
 
-const roomId = customAlphabet("23456789abcdefghjkmnpqrstuvwxyz", 8);
+// Short, easy-to-type join codes (no 0/O, 1/I/L). 31^6 ≈ 887 million codes.
+const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const roomId = customAlphabet(CODE_ALPHABET, 6);
 
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as {
@@ -19,8 +21,10 @@ export async function POST(req: Request) {
   if (!okUrl || !(imgW > 0) || !(imgH > 0) || !PIECE_OPTIONS.includes(pieces)) {
     return Response.json({ error: "Data tidak valid" }, { status: 400 });
   }
-  const id = roomId();
+  const store = getStore();
+  let id = roomId();
+  for (let i = 0; i < 5 && (await store.getConfig(id)); i++) id = roomId();
   const { config, pieces: state } = createPuzzle(imageUrl, imgW, imgH, pieces);
-  await getStore().createRoom(id, config, state);
+  await store.createRoom(id, config, state);
   return Response.json({ id });
 }

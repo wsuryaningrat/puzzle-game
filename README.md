@@ -4,10 +4,12 @@ Online co-op jigsaw puzzle: 1–10 players build the same puzzle together in rea
 
 ## Features
 
-- Pieces with classic tab shapes, cut from any image (built-in samples or an uploaded photo)
+- Pieces with classic tab shapes, cut from any image (12 built-in scenes, mostly landscapes, or an uploaded photo)
 - 12 to 500 pieces
 - Drag with mouse or finger, pinch/scroll to zoom, drag empty space to pan
 - Pieces snap to their correct neighbours and move as a group
+- 6-character join code per room (type it on the home page, or share the link)
+- Glow + vibration when pieces join, confetti and a summary card when the puzzle is finished
 - Real-time co-op: everyone sees moves live; a piece someone is holding gets that player's colour outline and is locked for others
 - Room progress is saved (30 days after the last move), so the same link resumes the puzzle
 - Reference picture toggle, zoom buttons, "fit all" button, progress %
