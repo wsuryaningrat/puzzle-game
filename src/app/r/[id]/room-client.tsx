@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Game, type UiState } from "@/client/game";
 import { Confetti } from "@/client/confetti";
+import { addFinished } from "@/client/history";
 import { getName, getPid, setName } from "@/client/identity";
 import { MAX_PLAYERS } from "@/lib/puzzle";
 
@@ -63,7 +64,19 @@ function Board({ roomId, name }: { roomId: string; name: string }) {
   useEffect(() => {
     const g = new Game(canvasRef.current!, roomId, getPid(), name, setUi);
     g.onComplete = () => {
-      setDone({ secs: Math.round((Date.now() - startedAt) / 1000) });
+      const secs = Math.round((Date.now() - startedAt) / 1000);
+      setDone({ secs });
+      const st = g.snapshot();
+      if (st.config) {
+        addFinished({
+          room: roomId,
+          imageUrl: st.config.imageUrl,
+          pieces: st.total,
+          secs,
+          players: st.players.map((p) => p.name),
+          at: Date.now(),
+        });
+      }
       setBurst((b) => b + 1);
       navigator.vibrate?.([40, 60, 40, 60, 120]);
     };

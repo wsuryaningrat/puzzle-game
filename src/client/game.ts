@@ -136,6 +136,10 @@ export class Game {
     this.emitUi();
   }
 
+  snapshot() {
+    return { config: this.cfg, total: this.pieces.length, players: this.players };
+  }
+
   private emitUi() {
     let placed = 0;
     if (this.cfg) {

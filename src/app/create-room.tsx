@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { PIECE_OPTIONS } from "@/lib/puzzle";
-import { DIFFICULTY, SAMPLES, normalizeCode, type Sample } from "@/lib/samples";
+import { CATEGORIES, DIFFICULTY, normalizeCode, type Sample } from "@/lib/samples";
 import { getName, setName } from "@/client/identity";
 import { uploadPhoto } from "@/client/upload";
 
@@ -38,8 +38,9 @@ export function JoinByCode() {
 
 export function CreateRoom() {
   const router = useRouter();
-  const [images, setImages] = useState<Sample[]>(SAMPLES);
-  const [sel, setSel] = useState(0);
+  const [uploads, setUploads] = useState<Sample[]>([]);
+  const [cat, setCat] = useState(CATEGORIES[0].id);
+  const [selected, setSelected] = useState<Sample>(CATEGORIES[0].items[0]);
   const [pieces, setPieces] = useState(48);
   const saved = useSyncExternalStore(noopSubscribe, getName, () => "");
   const [typed, setNameState] = useState<string | null>(null);
@@ -48,14 +49,22 @@ export function CreateRoom() {
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // Next keeps this page alive (hidden) while you play, so clear the
+  // "creating" state when it is hidden; otherwise the button stays disabled.
+  useEffect(() => () => setBusy(""), []);
+
+  const shown = cat === "mine" ? uploads : (CATEGORIES.find((c) => c.id === cat)?.items ?? []);
+
   async function onFile(f: File | undefined) {
     if (!f) return;
     setError("");
     setBusy("upload");
     try {
       const up = await uploadPhoto(f);
-      setImages((cur) => [{ ...up, label: "Foto kamu" }, ...cur]);
-      setSel(0);
+      const item = { ...up, label: "Foto kamu" };
+      setUploads((cur) => [item, ...cur]);
+      setSelected(item);
+      setCat("mine");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload gagal");
     } finally {
@@ -65,7 +74,7 @@ export function CreateRoom() {
   }
 
   async function create() {
-    const img = images[sel];
+    const img = selected;
     if (!name.trim()) return setError("Isi nama kamu dulu.");
     setName(name);
     setError("");
@@ -90,26 +99,45 @@ export function CreateRoom() {
       <h2 className="section-title">Buat room baru</h2>
       <section className="card">
         <h2>1. Pilih gambar</h2>
+        <div className="tabs" role="tablist">
+          {CATEGORIES.map((c) => (
+            <button key={c.id} role="tab" aria-selected={cat === c.id} className={`tab ${cat === c.id ? "sel" : ""}`} onClick={() => setCat(c.id)}>
+              {c.label} <small>{c.items.length}</small>
+            </button>
+          ))}
+          {uploads.length > 0 && (
+            <button role="tab" aria-selected={cat === "mine"} className={`tab ${cat === "mine" ? "sel" : ""}`} onClick={() => setCat("mine")}>
+              Foto kamu <small>{uploads.length}</small>
+            </button>
+          )}
+        </div>
         <div className="images">
           <button className="imgopt upload" onClick={() => fileRef.current?.click()} disabled={!!busy}>
             <b>＋</b>
             {busy === "upload" ? "Mengupload…" : "Upload foto sendiri"}
           </button>
-          {images.map((img, i) => (
-            <button
-              key={img.url}
-              className={`imgopt ${i === sel ? "sel" : ""}`}
-              onClick={() => setSel(i)}
-              aria-label={img.label}
-              aria-pressed={i === sel}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.url} alt="" loading="lazy" />
-              <span className="caption">{img.label}</span>
-              {i === sel && <span className="check">✓</span>}
-            </button>
-          ))}
+          {shown.map((img) => {
+            const isSel = img.url === selected.url;
+            return (
+              <button
+                key={img.url}
+                className={`imgopt ${isSel ? "sel" : ""}`}
+                onClick={() => setSelected(img)}
+                aria-label={img.label}
+                aria-pressed={isSel}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img.thumb ?? img.url} alt="" loading="lazy" />
+                <span className="caption">{img.label}</span>
+                {isSel && <span className="check">✓</span>}
+              </button>
+            );
+          })}
         </div>
+        <p className="scrollnote">
+          Geser ke samping untuk gambar lainnya.
+          {cat !== "alam" && cat !== "mine" && " Lukisan bersumber dari Wikimedia Commons (domain publik)."}
+        </p>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
       </section>
 
