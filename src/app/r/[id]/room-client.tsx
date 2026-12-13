@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Game, type UiState } from "@/client/game";
 import { Confetti } from "@/client/confetti";
 import { addFinished } from "@/client/history";
+import { play } from "@/client/audio";
+import { SoundControl } from "@/client/sound-control";
 import { getName, getPid, setName } from "@/client/identity";
 import { MAX_PLAYERS } from "@/lib/puzzle";
 
@@ -103,6 +105,7 @@ function Board({ roomId, name }: { roomId: string; name: string }) {
     try {
       await navigator.clipboard.writeText(text);
       setToast(msg);
+      play("copy");
     } catch {
       setToast("Tidak bisa menyalin otomatis");
     }
@@ -128,7 +131,7 @@ function Board({ roomId, name }: { roomId: string; name: string }) {
         <Link href="/" className="pill iconpill" aria-label="Kembali ke beranda">
           ←
         </Link>
-        <button className="pill codepill" onClick={() => setShareOpen(true)} aria-label={`Kode room ${code}, ketuk untuk ajak teman`}>
+        <button className="pill codepill" onClick={() => (setShareOpen(true), play("click"))} aria-label={`Kode room ${code}, ketuk untuk ajak teman`}>
           <span className="muted">Kode</span>
           <b className="mono">{code}</b>
         </button>
@@ -143,7 +146,7 @@ function Board({ roomId, name }: { roomId: string; name: string }) {
           </span>
         </div>
         <div className="spacer" />
-        <button className="btn invite" onClick={() => setShareOpen(true)} aria-label="Ajak teman">
+        <button className="btn invite" onClick={() => (setShareOpen(true), play("click"))} aria-label="Ajak teman">
           <span aria-hidden>＋</span>
           <span className="invite-label">Ajak teman</span>
         </button>
@@ -162,19 +165,20 @@ function Board({ roomId, name }: { roomId: string; name: string }) {
       )}
 
       <div className="tools">
-        <button className={`tool ${showRef ? "on" : ""}`} onClick={() => setShowRef((v) => !v)} aria-label="Gambar referensi">
+        <SoundControl variant="tool" />
+        <button className={`tool ${showRef ? "on" : ""}`} onClick={() => (setShowRef((v) => !v), play("click"))} aria-label="Gambar referensi">
           <span>🖼️</span>
           <small>Contoh</small>
         </button>
-        <button className="tool" onClick={() => gameRef.current?.zoomBy(1.3)} aria-label="Perbesar">
+        <button className="tool" onClick={() => (gameRef.current?.zoomBy(1.3), play("click"))} aria-label="Perbesar">
           <span>＋</span>
           <small>Zoom</small>
         </button>
-        <button className="tool" onClick={() => gameRef.current?.zoomBy(0.77)} aria-label="Perkecil">
+        <button className="tool" onClick={() => (gameRef.current?.zoomBy(0.77), play("click"))} aria-label="Perkecil">
           <span>－</span>
           <small>Kecil</small>
         </button>
-        <button className="tool" onClick={() => gameRef.current?.fit()} aria-label="Lihat semua">
+        <button className="tool" onClick={() => (gameRef.current?.fit(), play("click"))} aria-label="Lihat semua">
           <span>⤢</span>
           <small>Semua</small>
         </button>

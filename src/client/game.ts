@@ -9,6 +9,7 @@ import {
   type PuzzleConfig,
 } from "@/lib/puzzle";
 import type { ClientMsg, PieceTuple, Player, ServerMsg } from "@/lib/protocol";
+import { play } from "./audio";
 
 export type Status = "connecting" | "loading" | "playing" | "reconnecting" | "full" | "notFound";
 
@@ -181,18 +182,26 @@ export class Game {
         }
         return;
       }
-      case "players":
+      case "players": {
+        const before = new Set(this.players.map((p) => p.id));
+        const after = new Set(m.players.map((p) => p.id));
+        if (m.players.some((p) => !before.has(p.id))) play("join");
+        else if (this.players.some((p) => !after.has(p.id))) play("leave");
         this.players = m.players;
         this.emitUi();
         this.dirty = true;
         return;
+      }
       case "grab":
         this.locks.set(m.g, m.pid);
         this.raise(m.g);
         this.dirty = true;
         return;
       case "grabFail":
-        if (this.drag?.g === m.g) this.cancelDrag(true);
+        if (this.drag?.g === m.g) {
+          this.cancelDrag(true);
+          play("error");
+        }
         return;
       case "release":
         this.locks.delete(m.g);
@@ -224,6 +233,7 @@ export class Game {
           this.raise(merged);
           this.flash(merged, this.colorOf(m.pid));
           this.onSnap?.(false);
+          play("snapOther");
         }
         this.checkComplete();
         this.emitUi();
@@ -441,6 +451,7 @@ export class Game {
     if (this.complete && !this.wasComplete) {
       this.wasComplete = true;
       this.flash(this.pieces[0].g, "#ffffff");
+      setTimeout(() => play("complete"), 250);
       this.onComplete?.();
     }
   }
@@ -498,6 +509,7 @@ export class Game {
         this.locks.set(g, this.me?.id ?? "");
         this.raise(g);
         this.send({ t: "grab", g });
+        play("pickup");
       } else {
         this.pan = { pointerId: e.pointerId, x: pt.x, y: pt.y };
       }
@@ -598,6 +610,9 @@ export class Game {
       this.flash(res.g, this.me?.color ?? "#ffffff");
       navigator.vibrate?.(18);
       this.onSnap?.(true);
+      play("snap");
+    } else {
+      play("drop");
     }
     this.send({ t: "drop", g: d.g, p });
     this.checkComplete();

@@ -72,6 +72,9 @@ export const CATEGORIES: Category[] = [
 
 export const SAMPLES: Sample[] = CATEGORIES.flatMap((c) => c.items);
 
+/** Tabs shown in the picker: "Semua" first, then each category. */
+export const TABS: Category[] = [{ id: "semua", label: "Semua", items: SAMPLES }, ...CATEGORIES];
+
 export const DIFFICULTY: Record<number, string> = {
   12: "Sangat mudah",
   24: "Mudah",

@@ -11,6 +11,7 @@ Online co-op jigsaw puzzle: 1–10 players build the same puzzle together in rea
 - 6-character join code per room (type it on the home page, or share the link)
 - Glow + vibration when pieces join, confetti and a summary card when the puzzle is finished
 - Real-time co-op: everyone sees moves live; a piece someone is holding gets that player's colour outline and is locked for others
+- Sound effects and ambient background sound (wind, rain, waves, forest), all synthesized with the Web Audio API (no audio files). Settings are saved per device.
 - Home page sidebar lists the puzzles you finished on this device (stored in localStorage)
 - Room progress is saved (30 days after the last move), so the same link resumes the puzzle
 - Reference picture toggle, zoom buttons, "fit all" button, progress %
